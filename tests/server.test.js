@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from '../src/server.js';
+
+process.env.ACCESS_PIN = '2468';
+process.env.DEMO_MODE = 'true';
+process.env.APPS_SCRIPT_URL = '';
+
+const { createServer } = await import('../src/server.js');
 
 async function startTestServer() {
   const server = createServer();
@@ -56,7 +61,7 @@ test('auth flow, demo codes endpoint, and health check', async () => {
     // 6. Static UI + font files serve cleanly
     const htmlRes = await fetch(`${baseUrl}/`);
     assert.equal(htmlRes.status, 200);
-    assert.match(await htmlRes.text(), /NF:\/\/HUB/);
+    assert.match(await htmlRes.text(), /id="site-title"/);
 
     const fontRes = await fetch(`${baseUrl}/fonts/JetBrainsMono-Regular.woff2`);
     assert.equal(fontRes.status, 200);

@@ -1,100 +1,6 @@
 import { initHoverFill } from './hover-fill.js';
 
-const I18N = {
-  vi: {
-    lock: 'KHÓA',
-    subtitle:
-      'Mã đăng nhập 4 số và liên kết xác minh Hộ gia đình từ Gmail — tự hết hạn đúng 15 phút.',
-    demoBanner:
-      'Đang chạy dữ liệu mẫu. Cấu hình APPS_SCRIPT_URL trong .env để đọc Gmail thật.',
-    pinTitle: 'Xác thực mã PIN nhóm',
-    pinSubtitle: 'Nhập mã PIN dùng chung để xem mã đăng nhập còn hiệu lực.',
-    pinLabel: 'MÃ PIN',
-    rememberDevice: 'Ghi nhớ thiết bị này trong 30 ngày',
-    unlockBtn: 'Mở khóa',
-    wrongPin: 'Sai mã PIN. Vui lòng thử lại.',
-    lastCheckLabel: 'KIỂM TRA',
-    autoRefresh: 'TỰ ĐỘNG 10S',
-    refreshBtn: 'Kiểm tra email',
-    activeHeading: 'Mã đang hoạt động',
-    emptyTitle: 'Chưa có mã nào còn hiệu lực',
-    emptyDesc:
-      'Bấm gửi mã trên TV hoặc ứng dụng Netflix — mã mới sẽ tự hiện tại đây trong vài giây (hiệu lực 15 phút).',
-    footerTip:
-      'MẸO: GỬI MÃ TRÊN NETFLIX RỒI GIỮ MỞ TRANG NÀY — TỰ CẬP NHẬT MỖI 10 GIÂY.',
-    statusLive: 'GMAIL LIVE',
-    statusDemo: 'DEMO',
-    statusLocked: 'ĐANG KHÓA',
-    statusError: 'LỖI KẾT NỐI',
-    receivedAt: (time) => `NHẬN LÚC ${time}`,
-    expiresIn: (mmss) => `CÒN ${mmss}`,
-    expiresSoon: (mmss) => `[!] CÒN ${mmss}`,
-    badgeSignIn: 'MÃ ĐĂNG NHẬP 4 SỐ',
-    badgeTemp: 'MÃ TRUY CẬP TẠM THỜI',
-    badgeHousehold: 'CẬP NHẬT HỘ GIA ĐÌNH',
-    copyCode: 'Sao chép mã',
-    copiedCode: 'ĐÃ SAO CHÉP MÃ',
-    copyLink: 'Sao chép liên kết',
-    copiedLink: 'ĐÃ SAO CHÉP LIÊN KẾT',
-    openLink: 'Mở trang xác minh Netflix',
-    tapToCopyHint: 'BẤM VÀO KHUNG ĐỂ SAO CHÉP',
-    lastExpired: (ago) => `Mã gần nhất đã hết hạn ${ago}.`,
-    justNow: 'vừa xong',
-    minsAgo: (m) => `${m} phút trước`,
-    hoursAgo: (h) => `${h} giờ trước`,
-    activeCount: (n) => `${String(n).padStart(2, '0')} ĐANG HIỆU LỰC`,
-    showPin: 'HIỆN',
-    hidePin: 'ẨN'
-  },
-  en: {
-    lock: 'LOCK',
-    subtitle:
-      '4-digit sign-in codes and Household verification links from Gmail — auto-expires after 15 minutes.',
-    demoBanner:
-      'Running with preview data. Set APPS_SCRIPT_URL in .env to connect your live Gmail.',
-    pinTitle: 'Group PIN Verification',
-    pinSubtitle: 'Enter the shared group PIN to view active Netflix sign-in codes.',
-    pinLabel: 'ACCESS PIN',
-    rememberDevice: 'Remember this device for 30 days',
-    unlockBtn: 'Unlock',
-    wrongPin: 'Incorrect PIN. Please try again.',
-    lastCheckLabel: 'CHECKED',
-    autoRefresh: 'AUTO 10S',
-    refreshBtn: 'Check Email',
-    activeHeading: 'Active Codes',
-    emptyTitle: 'No Active Codes Right Now',
-    emptyDesc:
-      'Request a sign-in or household code on your TV/app — it will appear here automatically within seconds (valid for 15 minutes).',
-    footerTip:
-      'TIP: REQUEST THE CODE ON NETFLIX AND KEEP THIS PAGE OPEN — AUTO-POLLS EVERY 10S.',
-    statusLive: 'GMAIL LIVE',
-    statusDemo: 'DEMO',
-    statusLocked: 'LOCKED',
-    statusError: 'ERROR',
-    receivedAt: (time) => `RECV ${time}`,
-    expiresIn: (mmss) => `${mmss} LEFT`,
-    expiresSoon: (mmss) => `[!] ${mmss} LEFT`,
-    badgeSignIn: '4-DIGIT SIGN-IN',
-    badgeTemp: 'TEMPORARY ACCESS',
-    badgeHousehold: 'HOUSEHOLD UPDATE',
-    copyCode: 'Copy Code',
-    copiedCode: 'CODE COPIED',
-    copyLink: 'Copy Link',
-    copiedLink: 'LINK COPIED',
-    openLink: 'Open Verification Link',
-    tapToCopyHint: 'CLICK TILE TO COPY CODE',
-    lastExpired: (ago) => `Most recent code expired ${ago}.`,
-    justNow: 'just now',
-    minsAgo: (m) => `${m}m ago`,
-    hoursAgo: (h) => `${h}h ago`,
-    activeCount: (n) => `${String(n).padStart(2, '0')} ACTIVE`,
-    showPin: 'SHOW',
-    hidePin: 'HIDE'
-  }
-};
-
 const state = {
-  lang: localStorage.getItem('nf-hub:lang') || (navigator.language.startsWith('vi') ? 'vi' : 'en'),
   config: null,
   authenticated: false,
   items: [],
@@ -110,10 +16,6 @@ const el = {
   siteTitle: document.getElementById('site-title'),
   statusBadge: document.getElementById('status-badge'),
   statusText: document.getElementById('status-text'),
-  langToggle: document.getElementById('lang-toggle'),
-  langLabel: document.getElementById('lang-label'),
-  themeToggle: document.getElementById('theme-toggle'),
-  themeLabel: document.getElementById('theme-label'),
   logoutBtn: document.getElementById('logout-btn'),
   demoBanner: document.getElementById('demo-banner'),
   loginView: document.getElementById('login-view'),
@@ -129,68 +31,26 @@ const el = {
   refreshBtn: document.getElementById('refresh-btn'),
   refreshGlyph: document.getElementById('refresh-glyph'),
   errorBanner: document.getElementById('error-banner'),
-  activeCount: document.getElementById('active-count'),
   codesList: document.getElementById('codes-list'),
   emptyState: document.getElementById('empty-state'),
   lastExpiredNote: document.getElementById('last-expired-note'),
   toast: document.getElementById('toast')
 };
 
-function t(key, ...args) {
-  const dict = I18N[state.lang] || I18N.vi;
-  const val = dict[key];
-  return typeof val === 'function' ? val(...args) : val;
-}
-
-function isDarkMode() {
-  return document.documentElement.classList.contains('dark');
-}
-
-function syncThemeLabel() {
-  el.themeLabel.textContent = isDarkMode() ? 'LIGHT' : 'DARK';
-  const tc = document.getElementById('theme-color-meta');
-  if (tc) tc.setAttribute('content', isDarkMode() ? '#101010' : '#f7f7f7');
-}
-
-function toggleTheme() {
-  const nextDark = !isDarkMode();
-  document.documentElement.classList.toggle('dark', nextDark);
-  localStorage.setItem('nf-hub:theme', nextDark ? 'dark' : 'light');
-  syncThemeLabel();
-}
-
-function applyTranslations() {
-  document.documentElement.lang = state.lang;
-  el.langLabel.textContent = state.lang.toUpperCase();
-  el.togglePinBtn.textContent = el.pinInput.type === 'password' ? t('showPin') : t('hidePin');
-
-  document.querySelectorAll('[data-i18n]').forEach((node) => {
-    const key = node.dataset.i18n;
-    const text = t(key);
-    if (typeof text === 'string') {
-      node.textContent = text;
-    }
-  });
-
-  updateStatusPill();
-  renderCodes();
-}
-
 function updateStatusPill(hasError = false) {
   let cls = 'status-tag';
-  let label = t('statusLive');
+  let label = 'LIVE';
 
   if (!state.authenticated && state.config?.pinRequired) {
-    label = t('statusLocked');
+    label = 'KHÓA';
   } else if (hasError) {
     cls += ' status-tag--error';
-    label = t('statusError');
+    label = 'LỖI';
   } else if (state.config?.demoMode) {
-    cls += ' status-tag--demo';
-    label = t('statusDemo');
+    label = 'DEMO';
   } else {
     cls += ' status-tag--live';
-    label = t('statusLive');
+    label = 'LIVE';
   }
 
   el.statusBadge.className = cls;
@@ -203,13 +63,12 @@ function showToast(message) {
   el.toast.classList.add('visible');
   state.toastTimer = setTimeout(() => {
     el.toast.classList.remove('visible');
-  }, 1800);
+  }, 1600);
 }
 
 function formatClock(isoStr) {
   if (!isoStr) return '--:--:--';
-  const date = new Date(isoStr);
-  return date.toLocaleTimeString(state.lang === 'vi' ? 'vi-VN' : 'en-GB', {
+  return new Date(isoStr).toLocaleTimeString('vi-VN', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -227,9 +86,9 @@ function formatCountdown(msRemaining) {
 function formatRelativeAgo(isoStr) {
   const diffMs = Math.max(0, Date.now() - Date.parse(isoStr));
   const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return t('justNow');
-  if (mins < 60) return t('minsAgo', mins);
-  return t('hoursAgo', Math.floor(mins / 60));
+  if (mins < 1) return 'vừa xong';
+  if (mins < 60) return `${mins} phút trước`;
+  return `${Math.floor(mins / 60)} giờ trước`;
 }
 
 async function copyText(text, successMsg) {
@@ -251,12 +110,12 @@ async function copyText(text, successMsg) {
 
 function badgeMeta(type) {
   if (type === 'temp_access') {
-    return { label: t('badgeTemp'), cls: 'type-tag--temp' };
+    return { label: 'TRUY CẬP TẠM THỜI', cls: 'type-tag--temp' };
   }
   if (type === 'household_update') {
-    return { label: t('badgeHousehold'), cls: 'type-tag--household' };
+    return { label: 'HỘ GIA ĐÌNH', cls: 'type-tag--household' };
   }
-  return { label: t('badgeSignIn'), cls: 'type-tag--signin' };
+  return { label: 'MÃ ĐĂNG NHẬP', cls: 'type-tag--signin' };
 }
 
 function renderCodes() {
@@ -265,7 +124,6 @@ function renderCodes() {
   const now = Date.now();
   const active = state.items.filter((item) => Date.parse(item.expiresAt) > now);
 
-  el.activeCount.textContent = t('activeCount', active.length);
   if (state.checkedAt) {
     el.lastChecked.textContent = formatClock(state.checkedAt);
   }
@@ -275,7 +133,7 @@ function renderCodes() {
   if (active.length === 0) {
     el.emptyState.classList.remove('hidden');
     if (state.lastExpiredAt) {
-      el.lastExpiredNote.textContent = t('lastExpired', formatRelativeAgo(state.lastExpiredAt));
+      el.lastExpiredNote.textContent = `Mã gần nhất hết hạn ${formatRelativeAgo(state.lastExpiredAt)}`;
       el.lastExpiredNote.classList.remove('hidden');
     } else {
       el.lastExpiredNote.classList.add('hidden');
@@ -312,8 +170,7 @@ function renderCodes() {
       isDanger ? ' countdown-tag--danger' : isWarn ? ' countdown-tag--warn' : ''
     }`;
     countdownEl.dataset.role = 'countdown';
-    const mmss = formatCountdown(remainingMs);
-    countdownEl.textContent = isDanger ? t('expiresSoon', mmss) : t('expiresIn', mmss);
+    countdownEl.textContent = formatCountdown(remainingMs);
 
     top.append(typeTag, countdownEl);
     card.appendChild(top);
@@ -321,25 +178,12 @@ function renderCodes() {
     const body = document.createElement('div');
     body.className = 'card-body';
 
-    const metaRow = document.createElement('div');
-    metaRow.className = 'card-meta-row';
-
-    const subjectEl = document.createElement('h3');
-    subjectEl.className = 'card-subject';
-    subjectEl.textContent = item.subject || badge.label;
-
-    const timeEl = document.createElement('span');
-    timeEl.className = 'card-time';
-    timeEl.textContent = t('receivedAt', formatClock(item.receivedAt));
-
-    metaRow.append(subjectEl, timeEl);
-    body.appendChild(metaRow);
-
     if (item.code) {
       const otpTile = document.createElement('button');
       otpTile.type = 'button';
       otpTile.className = 'otp-tile fx';
-      otpTile.addEventListener('click', () => copyText(item.code, t('copiedCode')));
+      otpTile.setAttribute('aria-label', `Sao chép mã ${item.code}`);
+      otpTile.addEventListener('click', () => copyText(item.code, `ĐÃ CHÉP ${item.code}`));
 
       const digitsWrap = document.createElement('span');
       digitsWrap.className = 'otp-digits';
@@ -350,11 +194,7 @@ function renderCodes() {
         digitsWrap.appendChild(digit);
       }
 
-      const hint = document.createElement('span');
-      hint.className = 'otp-hint';
-      hint.textContent = t('tapToCopyHint');
-
-      otpTile.append(digitsWrap, hint);
+      otpTile.appendChild(digitsWrap);
       body.appendChild(otpTile);
 
       const actions = document.createElement('div');
@@ -364,12 +204,20 @@ function renderCodes() {
       copyBtn.type = 'button';
       copyBtn.className = 'btn btn--primary fx';
       copyBtn.dataset.variant = 'default';
-      copyBtn.textContent = t('copyCode');
-      copyBtn.addEventListener('click', () => copyText(item.code, t('copiedCode')));
+      copyBtn.textContent = 'Sao chép mã';
+      copyBtn.addEventListener('click', () => copyText(item.code, `ĐÃ CHÉP ${item.code}`));
 
       actions.appendChild(copyBtn);
       body.appendChild(actions);
     } else if (item.actionUrl) {
+      const title = document.createElement('p');
+      title.className = 'link-label';
+      title.textContent =
+        item.type === 'temp_access'
+          ? 'Lấy mã truy cập tạm thời'
+          : 'Xác nhận cập nhật Hộ gia đình';
+      body.appendChild(title);
+
       const actions = document.createElement('div');
       actions.className = 'card-actions';
 
@@ -379,13 +227,13 @@ function renderCodes() {
       openLink.href = item.actionUrl;
       openLink.target = '_blank';
       openLink.rel = 'noopener noreferrer';
-      openLink.textContent = t('openLink');
+      openLink.textContent = 'Mở liên kết xác minh';
 
       const copyLinkBtn = document.createElement('button');
       copyLinkBtn.type = 'button';
       copyLinkBtn.className = 'btn btn--outline fx';
-      copyLinkBtn.textContent = t('copyLink');
-      copyLinkBtn.addEventListener('click', () => copyText(item.actionUrl, t('copiedLink')));
+      copyLinkBtn.textContent = 'Sao chép link';
+      copyLinkBtn.addEventListener('click', () => copyText(item.actionUrl, 'ĐÃ CHÉP LINK'));
 
       actions.append(openLink, copyLinkBtn);
       body.appendChild(actions);
@@ -437,8 +285,7 @@ function tickCountdowns() {
       countdownEl.className = `countdown-tag${
         isDanger ? ' countdown-tag--danger' : isWarn ? ' countdown-tag--warn' : ''
       }`;
-      const mmss = formatCountdown(remainingMs);
-      countdownEl.textContent = isDanger ? t('expiresSoon', mmss) : t('expiresIn', mmss);
+      countdownEl.textContent = formatCountdown(remainingMs);
     }
     if (progressEl) {
       progressEl.className = `meter-fill${isDanger || isWarn ? ' bar-weak' : ''}`;
@@ -476,10 +323,11 @@ async function fetchCodes(force = false) {
     try {
       data = JSON.parse(raw);
     } catch {
-      throw new Error(`Unexpected response (HTTP ${res.status})`);
+      throw new Error(`Phản hồi không hợp lệ (HTTP ${res.status})`);
     }
+
     if (!res.ok || !data.ok) {
-      throw new Error(data.error || `Request failed (HTTP ${res.status})`);
+      throw new Error(data.error || `Lỗi kết nối (HTTP ${res.status})`);
     }
 
     el.errorBanner.classList.add('hidden');
@@ -489,7 +337,7 @@ async function fetchCodes(force = false) {
     updateStatusPill(false);
     renderCodes();
   } catch (err) {
-    el.errorBanner.textContent = `[ERR] ${err.message || 'Could not load codes.'}`;
+    el.errorBanner.textContent = err.message || 'Không thể tải mã.';
     el.errorBanner.classList.remove('hidden');
     updateStatusPill(true);
   } finally {
@@ -533,20 +381,10 @@ function showView() {
 
 async function init() {
   initHoverFill();
-  syncThemeLabel();
-  applyTranslations();
-
-  el.langToggle.addEventListener('click', () => {
-    state.lang = state.lang === 'vi' ? 'en' : 'vi';
-    localStorage.setItem('nf-hub:lang', state.lang);
-    applyTranslations();
-  });
-
-  el.themeToggle.addEventListener('click', toggleTheme);
 
   el.togglePinBtn.addEventListener('click', () => {
     el.pinInput.type = el.pinInput.type === 'password' ? 'text' : 'password';
-    el.togglePinBtn.textContent = el.pinInput.type === 'password' ? t('showPin') : t('hidePin');
+    el.togglePinBtn.textContent = el.pinInput.type === 'password' ? 'HIỆN' : 'ẨN';
     el.pinInput.focus();
   });
 
@@ -568,7 +406,7 @@ async function init() {
       const data = await res.json();
 
       if (!res.ok || !data.ok) {
-        el.loginError.textContent = res.status === 401 ? t('wrongPin') : data.error;
+        el.loginError.textContent = res.status === 401 ? 'Sai mã PIN.' : data.error;
         el.loginError.classList.remove('hidden');
         el.loginView.classList.remove('shake');
         void el.loginView.offsetWidth;
@@ -580,7 +418,7 @@ async function init() {
       state.authenticated = true;
       showView();
     } catch {
-      el.loginError.textContent = 'Network error.';
+      el.loginError.textContent = 'Lỗi mạng.';
       el.loginError.classList.remove('hidden');
     } finally {
       el.loginSubmit.disabled = false;

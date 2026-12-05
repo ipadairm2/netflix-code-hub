@@ -1,35 +1,22 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Netflix" />
     <meta name="format-detection" content="telephone=no" />
-    <meta id="theme-color-meta" name="theme-color" content="#f7f7f7" />
-    <title>Netflix Family Hub</title>
+    <meta name="theme-color" content="#101010" />
+    <title>Netflix</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&display=swap"
       rel="stylesheet"
     />
-    <script>
-      // Theme FOUC guard: runs before first paint (matches tori).
-      ;(function () {
-        try {
-          var t = localStorage.getItem('nf-hub:theme')
-          var dark =
-            t === 'dark' ||
-            (t !== 'light' &&
-              window.matchMedia('(prefers-color-scheme: dark)').matches)
-          if (dark) document.documentElement.classList.add('dark')
-          var tc = document.getElementById('theme-color-meta')
-          if (tc) tc.setAttribute('content', dark ? '#101010' : '#f7f7f7')
-          var lang = localStorage.getItem('nf-hub:lang')
-          if (lang === 'en' || lang === 'vi') document.documentElement.lang = lang
-        } catch (e) {}
-      })()
-    </script>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -37,139 +24,88 @@
       <header class="topbar">
         <div class="topbar-inner">
           <div class="brand">
-            <span class="brand-code">NF://HUB</span>
+            <h1 id="site-title" class="brand-title">Netflix<span class="cursor-block" aria-hidden="true"></span></h1>
             <span id="status-badge" class="status-tag">
               <span class="status-glyph" aria-hidden="true">■</span>
-              <span id="status-text">READY</span>
+              <span id="status-text">LIVE</span>
             </span>
           </div>
 
-          <nav class="ruled-nav" aria-label="Controls">
-            <button type="button" id="lang-toggle" class="nav-cell fx" title="Switch language">
-              <span id="lang-label">VI</span>
-            </button>
-            <button type="button" id="theme-toggle" class="nav-cell fx" title="Switch theme">
-              <span id="theme-label">DARK</span>
-            </button>
-            <button type="button" id="logout-btn" class="nav-cell fx hidden" title="Lock session">
-              <span data-i18n="lock">KHÓA</span>
-            </button>
-          </nav>
+          <button type="button" id="logout-btn" class="nav-cell fx hidden" aria-label="Khóa">
+            KHÓA
+          </button>
         </div>
       </header>
 
       <main class="frame">
-        <div class="frame-head">
-          <div class="title-row">
-            <h1 id="site-title">Netflix Family Hub<span class="cursor-block" aria-hidden="true"></span></h1>
-            <span class="meta-code" id="mode-tag">SYS/15M</span>
-          </div>
-          <p class="subtitle" data-i18n="subtitle">
-            Mã đăng nhập 4 số và liên kết xác minh Hộ gia đình từ Gmail — tự hết hạn đúng 15 phút.
-          </p>
-        </div>
-
         <div id="demo-banner" class="notice-strip hidden" role="status">
-          <span class="notice-key">[DEMO]</span>
-          <span data-i18n="demoBanner">
-            Đang chạy dữ liệu mẫu. Cấu hình APPS_SCRIPT_URL trong .env để đọc Gmail thật.
-          </span>
+          [DEMO] Đang hiển thị dữ liệu mẫu.
         </div>
 
         <!-- PIN Gate -->
-        <section id="login-view" class="section-block hidden" aria-labelledby="login-heading">
-          <div class="section-head">
-            <h2 id="login-heading" data-i18n="pinTitle">Xác thực mã PIN nhóm</h2>
-            <span class="meta-code">AUTH/PIN</span>
-          </div>
-
+        <section id="login-view" class="section-block login-section hidden" aria-label="Nhập mã PIN">
           <div class="panel-box login-box">
-            <p class="muted-copy" data-i18n="pinSubtitle">
-              Nhập mã PIN dùng chung để xem mã đăng nhập còn hiệu lực.
-            </p>
+            <h2 class="login-title">Nhập mã PIN</h2>
 
             <form id="login-form" class="login-form" autocomplete="off">
-              <div class="field-row">
-                <label class="field-label" for="pin-input" data-i18n="pinLabel">MÃ PIN</label>
-                <div class="input-frame">
-                  <input
-                    id="pin-input"
-                    type="password"
-                    inputmode="text"
-                    placeholder="••••"
-                    autocomplete="current-password"
-                    required
-                  />
-                  <button
-                    type="button"
-                    id="toggle-pin-btn"
-                    class="input-action fx"
-                    aria-label="Toggle PIN visibility"
-                  >
-                    SHOW
-                  </button>
-                </div>
+              <div class="input-frame">
+                <input
+                  id="pin-input"
+                  type="password"
+                  inputmode="numeric"
+                  placeholder="••••"
+                  autocomplete="one-time-code"
+                  required
+                />
+                <button
+                  type="button"
+                  id="toggle-pin-btn"
+                  class="input-action fx"
+                  aria-label="Hiện hoặc ẩn mã PIN"
+                >
+                  HIỆN
+                </button>
               </div>
 
               <label class="check-row">
                 <input id="remember-checkbox" type="checkbox" checked />
-                <span data-i18n="rememberDevice">Ghi nhớ thiết bị này trong 30 ngày</span>
+                <span>Ghi nhớ thiết bị (30 ngày)</span>
               </label>
 
               <p id="login-error" class="inline-error hidden" role="alert"></p>
 
-              <button type="submit" id="login-submit" class="btn btn--primary fx" data-variant="default">
-                <span data-i18n="unlockBtn">Mở khóa</span>
+              <button type="submit" id="login-submit" class="btn btn--primary btn--lg fx" data-variant="default">
+                Mở khóa
               </button>
             </form>
           </div>
         </section>
 
-        <!-- Dashboard -->
-        <section id="dashboard-view" class="section-block hidden">
+        <!-- Codes View -->
+        <section id="dashboard-view" class="section-block hidden" aria-label="Mã Netflix">
           <div class="control-bar">
-            <div class="telemetry-readout">
-              <span class="meta-label" data-i18n="lastCheckLabel">KIỂM TRA</span>
-              <span id="last-checked" class="meta-value">--:--:--</span>
-            </div>
+            <label class="toggle-cell">
+              <input id="auto-poll-toggle" type="checkbox" checked />
+              <span class="toggle-box" aria-hidden="true"></span>
+              <span>Tự động 10s</span>
+            </label>
 
-            <div class="control-actions">
-              <label class="toggle-cell">
-                <input id="auto-poll-toggle" type="checkbox" checked />
-                <span class="toggle-box" aria-hidden="true"></span>
-                <span data-i18n="autoRefresh">TỰ ĐỘNG 10S</span>
-              </label>
+            <span id="last-checked" class="time-stamp" aria-label="Cập nhật lúc">--:--:--</span>
 
-              <button type="button" id="refresh-btn" class="btn btn--outline fx">
-                <span id="refresh-glyph" aria-hidden="true">↻</span>
-                <span data-i18n="refreshBtn">Kiểm tra email</span>
-              </button>
-            </div>
+            <button type="button" id="refresh-btn" class="btn btn--outline fx">
+              <span id="refresh-glyph" aria-hidden="true">↻</span>
+              <span>Làm mới</span>
+            </button>
           </div>
 
           <div id="error-banner" class="notice-strip notice-strip--dashed hidden" role="alert"></div>
 
-          <div class="section-head">
-            <h2 data-i18n="activeHeading">Mã đang hoạt động</h2>
-            <span id="active-count" class="meta-code">00 ACTIVE</span>
-          </div>
-
           <div id="codes-list" class="codes-list indexed"></div>
 
           <div id="empty-state" class="panel-box empty-box hidden">
-            <div class="empty-code">[00] IDLE</div>
-            <h3 class="empty-title" data-i18n="emptyTitle">Chưa có mã nào còn hiệu lực</h3>
-            <p class="muted-copy" data-i18n="emptyDesc">
-              Bấm gửi mã trên TV hoặc ứng dụng Netflix — mã mới sẽ tự hiện tại đây trong vài giây (hiệu lực 15 phút).
-            </p>
+            <p class="empty-title">Chưa có mã nào</p>
             <p id="last-expired-note" class="meta-note hidden"></p>
           </div>
-
-          <footer class="frame-foot">
-            <span data-i18n="footerTip">
-              MẸO: GỬI MÃ TRÊN NETFLIX RỒI GIỮ MỞ TRANG NÀY — TỰ CẬP NHẬT MỖI 10 GIÂY.
-            </span>
-          </footer>
         </section>
       </main>
     </div>
