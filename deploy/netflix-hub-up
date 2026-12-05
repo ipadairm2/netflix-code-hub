@@ -1,0 +1,40 @@
+#!/bin/sh
+# Atomic Docker image deploy with automatic rollback (modeled after tori-shadow-up).
+set -eu
+[ "$#" -eq 0 ] && [ "$(id -u)" -eq 0 ] || exit 2
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+cd /etc/netflix-code-hub
+exec 9>deploy.lock
+flock -x 9
+
+image=netflix-code-hub:latest
+rollback=netflix-code-hub:previous
+archive=$(mktemp)
+trap 'rm -f -- "$archive"' EXIT
+trap 'exit 1' HUP INT TERM
+
+head -c 268435457 > "$archive"
+[ "$(stat -c %s "$archive")" -le 268435456 ] || { echo 'Image archive too large' >&2; exit 1; }
+
+compose() { docker compose -f /etc/netflix-code-hub/compose.yml "$@"; }
+
+previous=$(docker image inspect --format '{{.Id}}' "$image" 2>/dev/null || true)
+if [ -n "$previous" ]; then
+	docker image tag "$previous" "$rollback"
+fi
+
+if docker image load -i "$archive" && compose up -d --pull never --wait --wait-timeout 60; then
+	exit 0
+fi
+
+echo 'Netflix Code Hub deployment failed' >&2
+if [ -n "$previous" ]; then
+	docker image tag "$previous" "$image"
+	compose up -d --pull never --wait --wait-timeout 60
+	echo 'Restored previous image' >&2
+else
+	compose down
+	docker image rm "$image" >/dev/null 2>&1 || true
+fi
+exit 1

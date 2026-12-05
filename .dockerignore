@@ -1,0 +1,8 @@
+.git
+.github
+.env
+apps-script
+deploy
+tests
+README.md
+node_modules

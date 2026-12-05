@@ -1,0 +1,18 @@
+services:
+  netflix-code-hub:
+    image: netflix-code-hub:latest
+    ports:
+      - "127.0.0.1:4060:4060"
+    env_file: /etc/netflix-code-hub/env
+    user: "10001:10001"
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4060/api/health').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 5

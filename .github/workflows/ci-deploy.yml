@@ -1,0 +1,57 @@
+name: CI and Deploy
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: netflix-code-hub-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run test suite
+        run: node --test tests/*.test.js
+      - name: Build hardened Docker image
+        run: docker build -t netflix-code-hub:latest .
+      - name: Export image archive
+        run: docker save netflix-code-hub:latest | gzip > image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hub-image
+          path: image.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event_name != 'pull_request'
+    # Matches your tori VM runner label. Change to `self-hosted` if deploying to /home/valinx instead.
+    runs-on: [tori-vm]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hub-image
+          path: hub-image
+      - name: Atomic deploy via netflix-hub-up
+        run: |
+          if [ ! -x /usr/local/bin/netflix-hub-up ]; then
+            echo "::warning::/usr/local/bin/netflix-hub-up is missing. Run sudo sh deploy/setup-vps.sh on the VPS first."
+            exit 0
+          fi
+          sudo -n /usr/local/bin/netflix-hub-up < hub-image/image.tar.gz
+      - if: always()
+        run: rm -rf hub-image

@@ -1,0 +1,20 @@
+# Add this site block to /etc/caddy/Caddyfile on your VPS.
+# Replace netflix.yourdomain.com with your public domain (for friends outside LAN)
+# or netflix.minhkhang.home for local LAN access.
+
+netflix.yourdomain.com {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	@api path /api/*
+	header @api Cache-Control "no-store"
+	header @api CDN-Cache-Control "no-store"
+
+	reverse_proxy 127.0.0.1:4060
+}
