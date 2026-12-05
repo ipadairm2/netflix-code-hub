@@ -330,10 +330,12 @@ function serveStaticFile(reqPath, res) {
     }
 
     const ext = path.extname(fullPath).toLowerCase();
+    const isFontOrIcon = ext === '.woff2' || ext === '.svg' || ext === '.png' || ext === '.ico';
     setSecurityHeaders(res);
     res.writeHead(200, {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300'
+      'Cache-Control': isFontOrIcon ? 'public, max-age=604800' : 'no-cache',
+      ...(isFontOrIcon ? {} : { 'CDN-Cache-Control': 'no-store' })
     });
     res.end(content);
   });

@@ -39,18 +39,18 @@ const el = {
 
 function updateStatusPill(hasError = false) {
   let cls = 'status-tag';
-  let label = 'LIVE';
+  let label = 'minh khang';
 
   if (!state.authenticated && state.config?.pinRequired) {
-    label = 'KHÓA';
+    label = 'minh khang';
   } else if (hasError) {
     cls += ' status-tag--error';
-    label = 'LỖI';
+    label = 'lỗi';
   } else if (state.config?.demoMode) {
-    label = 'DEMO';
+    label = 'demo';
   } else {
     cls += ' status-tag--live';
-    label = 'LIVE';
+    label = 'minh khang';
   }
 
   el.statusBadge.className = cls;
