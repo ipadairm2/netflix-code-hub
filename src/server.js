@@ -23,7 +23,14 @@ const DEMO_MODE =
   String(process.env.DEMO_MODE || '').toLowerCase() === 'true' || !APPS_SCRIPT_URL;
 const CACHE_TTL_MS = Math.max(2, Number(process.env.CACHE_TTL_SECONDS || 5)) * 1000;
 const SITE_TITLE = (process.env.SITE_TITLE || 'Netflix Family Hub').trim();
-const COOKIE_SECURE = String(process.env.COOKIE_SECURE || '').toLowerCase() === 'true';
+const COOKIE_SECURE_MODE = (process.env.COOKIE_SECURE || 'auto').trim().toLowerCase();
+
+function isSecureRequest(req) {
+  if (COOKIE_SECURE_MODE === 'true') return true;
+  if (COOKIE_SECURE_MODE === 'false') return false;
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return proto === 'https' || Boolean(req.socket?.encrypted);
+}
 
 const SESSION_COOKIE_NAME = 'nf_hub_session';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -383,7 +390,7 @@ export function createServer() {
           if (remember) {
             cookieParts.push(`Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`);
           }
-          if (COOKIE_SECURE) {
+          if (isSecureRequest(req)) {
             cookieParts.push('Secure');
           }
 
