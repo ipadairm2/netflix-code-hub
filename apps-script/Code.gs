@@ -108,6 +108,7 @@ function fetchNetflixCodes_() {
         subject: parsed.subject,
         code: parsed.code,
         actionUrl: parsed.actionUrl,
+        requestedBy: parsed.requestedBy || null,
         receivedAt: new Date(parsed.receivedAtMs).toISOString(),
         expiresAt: new Date(parsed.expiresAtMs).toISOString(),
         expiresInMinutes: parsed.expiresInMinutes,
@@ -134,18 +135,18 @@ function parseNetflixMessage_(input) {
   var htmlBody = input.htmlBody || '';
   var combinedLower = (subject + '\n' + plainBody).toLowerCase();
 
-  // Safety blocklist: never expose password resets or account security/billing emails
-  var blockedPatterns = [
+  // Safety blocklist: check SUBJECT only (real Household/Sign-In emails contain a
+  // footer disclaimer saying "consider changing your password" / "thay đổi mật khẩu").
+  var blockedSubjectPatterns = [
     /reset your password/i,
     /đặt lại mật khẩu/i,
-    /thay đổi mật khẩu/i,
-    /change your password/i,
     /password was changed/i,
     /mật khẩu.*đã được thay đổi/i,
-    /netflix\.com\/(?:loginhelp|password)/i
+    /update your payment/i,
+    /cập nhật.*thanh toán/i
   ];
-  for (var b = 0; b < blockedPatterns.length; b++) {
-    if (blockedPatterns[b].test(subject) || blockedPatterns[b].test(plainBody) || blockedPatterns[b].test(htmlBody)) {
+  for (var b = 0; b < blockedSubjectPatterns.length; b++) {
+    if (blockedSubjectPatterns[b].test(subject)) {
       return null;
     }
   }
@@ -153,6 +154,7 @@ function parseNetflixMessage_(input) {
   var language = detectLanguage_(subject, plainBody);
   var expiresInMinutes = extractExpiryMinutes_(plainBody) || DEFAULT_EXPIRY_MINUTES;
   var expiresAtMs = input.receivedAtMs + expiresInMinutes * 60 * 1000;
+  var requestedBy = extractRequesterInfo_(plainBody);
 
   // 1. Check for 4-digit sign-in code
   var isSignInEmail =
@@ -188,6 +190,7 @@ function parseNetflixMessage_(input) {
       subject: subject,
       code: null,
       actionUrl: tempAccessUrl,
+      requestedBy: requestedBy,
       receivedAtMs: input.receivedAtMs,
       expiresAtMs: expiresAtMs,
       expiresInMinutes: expiresInMinutes,
@@ -208,6 +211,7 @@ function parseNetflixMessage_(input) {
       subject: subject,
       code: null,
       actionUrl: householdUrl,
+      requestedBy: requestedBy,
       receivedAtMs: input.receivedAtMs,
       expiresAtMs: expiresAtMs,
       expiresInMinutes: expiresInMinutes,
@@ -233,6 +237,7 @@ function parseNetflixMessage_(input) {
         subject: subject,
         code: null,
         actionUrl: genericUrl,
+        requestedBy: requestedBy,
         receivedAtMs: input.receivedAtMs,
         expiresAtMs: expiresAtMs,
         expiresInMinutes: expiresInMinutes,
@@ -298,6 +303,19 @@ function decodeHtmlEntities_(str) {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
+}
+
+function extractRequesterInfo_(plainBody) {
+  // Matches e.g. "Do QT yêu cầu từ Philips - Smart TV vào ngày ..." or "Requested by QT from Philips - Smart TV on ..."
+  var viMatch = plainBody.match(/Do\s+([^\n]+?)\s+yêu cầu từ\s+([^\n]+?)(?:\s+vào ngày|\s*$)/i);
+  if (viMatch) {
+    return viMatch[1].trim() + ' · ' + viMatch[2].trim();
+  }
+  var enMatch = plainBody.match(/Requested by\s+([^\n]+?)\s+from\s+([^\n]+?)(?:\s+on\s|\s*$)/i);
+  if (enMatch) {
+    return enMatch[1].trim() + ' · ' + enMatch[2].trim();
+  }
+  return null;
 }
 
 function extractExpiryMinutes_(plainBody) {

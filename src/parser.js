@@ -20,6 +20,18 @@ export function detectLanguage(subject = '', plainBody = '') {
   return 'en';
 }
 
+export function extractRequesterInfo(plainBody = '') {
+  const viMatch = plainBody.match(/Do\s+([^\n]+?)\s+yêu cầu từ\s+([^\n]+?)(?:\s+vào ngày|\s*$)/i);
+  if (viMatch) {
+    return `${viMatch[1].trim()} · ${viMatch[2].trim()}`;
+  }
+  const enMatch = plainBody.match(/Requested by\s+([^\n]+?)\s+from\s+([^\n]+?)(?:\s+on\s|\s*$)/i);
+  if (enMatch) {
+    return `${enMatch[1].trim()} · ${enMatch[2].trim()}`;
+  }
+  return null;
+}
+
 export function extractExpiryMinutes(plainBody = '') {
   const match = plainBody.match(
     /(?:hết hạn sau|expire[sd]?\s+(?:in|after))\s+(\d{1,2})\s*(?:phút|minutes?)/i
@@ -84,24 +96,26 @@ export function parseNetflixMessage(input) {
   const htmlBody = input.htmlBody || '';
   const combinedLower = `${subject}\n${plainBody}`.toLowerCase();
 
-  const blockedPatterns = [
+  // Safety blocklist: check SUBJECT only (real Household/Sign-In emails include
+  // a disclaimer saying "consider changing your password" / "thay đổi mật khẩu").
+  const blockedSubjectPatterns = [
     /reset your password/i,
     /đặt lại mật khẩu/i,
-    /thay đổi mật khẩu/i,
-    /change your password/i,
     /password was changed/i,
     /mật khẩu.*đã được thay đổi/i,
-    /netflix\.com\/(?:loginhelp|password)/i
+    /update your payment/i,
+    /cập nhật.*thanh toán/i
   ];
 
-  for (const pattern of blockedPatterns) {
-    if (pattern.test(subject) || pattern.test(plainBody) || pattern.test(htmlBody)) {
+  for (const pattern of blockedSubjectPatterns) {
+    if (pattern.test(subject)) {
       return null;
     }
   }
 
   const language = detectLanguage(subject, plainBody);
   const expiresInMinutes = extractExpiryMinutes(plainBody);
+  const requestedBy = extractRequesterInfo(plainBody);
   const receivedAtMs = Number(input.receivedAtMs);
   const expiresAtMs = receivedAtMs + expiresInMinutes * 60 * 1000;
 
@@ -139,6 +153,7 @@ export function parseNetflixMessage(input) {
       subject,
       code: null,
       actionUrl: tempAccessUrl,
+      requestedBy,
       receivedAt: new Date(receivedAtMs).toISOString(),
       expiresAt: new Date(expiresAtMs).toISOString(),
       expiresInMinutes,
@@ -158,6 +173,7 @@ export function parseNetflixMessage(input) {
       subject,
       code: null,
       actionUrl: householdUrl,
+      requestedBy,
       receivedAt: new Date(receivedAtMs).toISOString(),
       expiresAt: new Date(expiresAtMs).toISOString(),
       expiresInMinutes,
@@ -183,6 +199,7 @@ export function parseNetflixMessage(input) {
         subject,
         code: null,
         actionUrl: genericUrl,
+        requestedBy,
         receivedAt: new Date(receivedAtMs).toISOString(),
         expiresAt: new Date(expiresAtMs).toISOString(),
         expiresInMinutes,

@@ -230,6 +230,13 @@ function renderCodes() {
           : 'Xác nhận cập nhật Hộ gia đình';
       body.appendChild(title);
 
+      if (item.requestedBy) {
+        const reqMeta = document.createElement('p');
+        reqMeta.className = 'meta-note';
+        reqMeta.textContent = item.requestedBy;
+        body.appendChild(reqMeta);
+      }
+
       const actions = document.createElement('div');
       actions.className = 'card-actions';
 

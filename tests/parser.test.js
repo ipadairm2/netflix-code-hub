@@ -65,22 +65,29 @@ test('parses Temporary Access Code link and unescapes HTML entities', () => {
   assert.equal(result.language, 'vi');
 });
 
-test('parses Update Netflix Household link (including /vn/ localized path)', () => {
+test('parses exact real Vietnamese Household email with password disclaimer and CTA URL', () => {
+  const realUrl =
+    'https://www.netflix.com/account/update-primary-location?nftoken=BgjCwOvcAxLDAe6hH3wUPFgTGzBs932Ur+FHeBUuzcGt22RgKHg91eNaBykE4xsp1Opb67Xm37QdApS7G8R5TMjrFLas5i8C1qO3/NhqJ/gZUBlxJtJA3NNhvSAngm9VMhAP9n/sUoJz4SOf3Z9pbCXof081VFMlZzvOAWx72Q6k6EXw09CHW7JJtiHFy8WpJZS5NAG4KZvStraoDqy9BJju9dXrMCi0PTzpqsgHCxwPs3zGIEExpMfWFhTVP/qgSRA7QNcHv5Cp9voCThgGIg4KDKv6p4/Eg4bSFiKAHA==&g=5cc02e82-333c-4579-893b-bd331a04344e&lnktrk=EVO&operation=update&lkid=UPDATE_HOUSEHOLD_REQUESTED_OTP_CTA';
+
   const result = parseNetflixMessage({
-    id: 'msg-hh-1',
-    subject: 'Quan trọng: Cách cập nhật Hộ gia đình Netflix của bạn',
-    plainBody: 'Xác nhận yêu cầu cập nhật Hộ gia đình Netflix. Liên kết sẽ hết hạn sau 15 phút.',
-    htmlBody:
-      '<a href="https://www.netflix.com/vn/account/update-primary-location?nftoken=hh999&amp;g=1">Đúng, đây là tôi</a>',
+    id: 'msg-hh-real',
+    subject: 'Lưu ý quan trọng: Cách cập nhật Hộ gia đình Netflix',
+    plainBody: [
+      'Có phải bạn yêu cầu cập nhật Hộ gia đình Netflix?',
+      'Nếu bạn không thực hiện yêu cầu này, hãy cân nhắc thay đổi mật khẩu.',
+      'Do QT yêu cầu từ Philips - Smart TV vào ngày 26 tháng 10 8:16 CH GMT+7',
+      'Đúng, đây là tôi',
+      '* Liên kết sẽ hết hạn sau 15 phút.'
+    ].join('\n'),
+    htmlBody: `<a href="https://www.netflix.com/password">thay đổi mật khẩu</a> <a href="${realUrl.replace(/&/g, '&amp;')}">Đúng, đây là tôi</a>`,
     receivedAtMs: BASE_TIME
   });
 
   assert.ok(result);
   assert.equal(result.type, 'household_update');
-  assert.equal(
-    result.actionUrl,
-    'https://www.netflix.com/vn/account/update-primary-location?nftoken=hh999&g=1'
-  );
+  assert.equal(result.actionUrl, realUrl);
+  assert.equal(result.requestedBy, 'QT · Philips - Smart TV');
+  assert.equal(result.expiresInMinutes, 15);
   assert.equal(result.language, 'vi');
 });
 
