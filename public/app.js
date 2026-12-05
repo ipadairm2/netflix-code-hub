@@ -471,9 +471,15 @@ async function fetchCodes(force = false) {
       return;
     }
 
-    const data = await res.json();
+    const raw = await res.text();
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      throw new Error(`Unexpected response (HTTP ${res.status})`);
+    }
     if (!res.ok || !data.ok) {
-      throw new Error(data.error || 'Request failed');
+      throw new Error(data.error || `Request failed (HTTP ${res.status})`);
     }
 
     el.errorBanner.classList.add('hidden');

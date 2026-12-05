@@ -430,7 +430,7 @@ export function createServer() {
         const payload = await fetchFromAppsScript(forceRefresh);
         return sendJson(res, 200, payload);
       } catch (err) {
-        return sendJson(res, 502, {
+        return sendJson(res, 500, {
           ok: false,
           error: err.message || 'Failed to fetch codes from Google Apps Script.'
         });
