@@ -17,9 +17,17 @@
       href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/styles.css?v=2" />
+    <link rel="stylesheet" href="/styles.css?v=3" />
   </head>
   <body>
+    <canvas id="dot-grid-canvas" class="dot-grid-canvas" aria-hidden="true"></canvas>
+
+    <!-- Desktop viewport corner registration marks -->
+    <span class="corner-mark corner-mark--tl" aria-hidden="true">+</span>
+    <span class="corner-mark corner-mark--tr" aria-hidden="true">+</span>
+    <span class="corner-mark corner-mark--bl" aria-hidden="true">+</span>
+    <span class="corner-mark corner-mark--br" aria-hidden="true">+</span>
+
     <div id="root" class="shell">
       <header class="topbar">
         <div class="topbar-inner">
@@ -31,19 +39,23 @@
             </span>
           </div>
 
-          <button type="button" id="logout-btn" class="nav-cell fx hidden" aria-label="Khóa">
-            KHÓA
-          </button>
+          <div class="topbar-right">
+            <span id="cursor-coords" class="desktop-hud" aria-hidden="true">X0000 Y0000</span>
+            <span id="live-clock" class="desktop-hud desktop-hud--clock" aria-hidden="true">--:--:--</span>
+            <button type="button" id="logout-btn" class="nav-cell fx hidden" aria-label="Khóa">
+              KHÓA
+            </button>
+          </div>
         </div>
       </header>
 
-      <main class="frame">
+      <main class="stage">
         <div id="demo-banner" class="notice-strip hidden" role="status">
           [DEMO] Đang hiển thị dữ liệu mẫu.
         </div>
 
         <!-- PIN Gate -->
-        <section id="login-view" class="section-block login-section hidden" aria-label="Nhập mã PIN">
+        <section id="login-view" class="login-section hidden" aria-label="Nhập mã PIN">
           <div class="panel-box login-box">
             <h2 class="login-title">Nhập mã PIN</h2>
 
@@ -81,37 +93,68 @@
           </div>
         </section>
 
-        <!-- Codes View -->
-        <section id="dashboard-view" class="section-block hidden" aria-label="Mã Netflix">
-          <div class="control-bar">
-            <label class="toggle-cell">
-              <input id="auto-poll-toggle" type="checkbox" checked />
-              <span class="toggle-box" aria-hidden="true"></span>
-              <span>Tự động 10s</span>
-            </label>
+        <!-- Codes View (Mobile single-col / Desktop two-col instrument console) -->
+        <section id="dashboard-view" class="dashboard-layout hidden" aria-label="Mã Netflix">
+          <!-- Primary code stage -->
+          <div class="dashboard-primary">
+            <!-- Mobile control bar (compact single row, hidden on desktop) -->
+            <div class="control-bar mobile-only-bar">
+              <label class="toggle-cell">
+                <input id="auto-poll-mobile" type="checkbox" checked />
+                <span class="toggle-box" aria-hidden="true"></span>
+                <span>Tự động 10s</span>
+              </label>
 
-            <span id="last-checked" class="time-stamp" aria-label="Cập nhật lúc">--:--:--</span>
+              <button type="button" id="refresh-btn-mobile" class="btn btn--outline fx">
+                <span class="refresh-glyph" aria-hidden="true">↻</span>
+                <span>Làm mới</span>
+              </button>
+            </div>
 
-            <button type="button" id="refresh-btn" class="btn btn--outline fx">
-              <span id="refresh-glyph" aria-hidden="true">↻</span>
-              <span>Làm mới</span>
-            </button>
+            <div id="error-banner" class="notice-strip notice-strip--dashed hidden" role="alert"></div>
+
+            <div id="codes-list" class="codes-list"></div>
+
+            <div id="empty-state" class="panel-box empty-box hidden">
+              <div class="empty-pulse" aria-hidden="true"></div>
+              <p class="empty-title">Chưa có mã nào</p>
+              <p id="last-expired-note" class="meta-note hidden"></p>
+            </div>
           </div>
 
-          <div id="error-banner" class="notice-strip notice-strip--dashed hidden" role="alert"></div>
+          <!-- Desktop telemetry dock (shown only >= 860px) -->
+          <aside class="desktop-rail" aria-label="Điều khiển">
+            <div class="rail-card">
+              <div class="rail-row">
+                <span class="rail-label">Cập nhật</span>
+                <span id="last-checked" class="rail-value">--:--:--</span>
+              </div>
+              <div class="rail-row">
+                <span class="rail-label">Tự động 10s</span>
+                <label class="rail-switch">
+                  <input id="auto-poll-desktop" type="checkbox" checked />
+                  <span class="toggle-box" aria-hidden="true"></span>
+                  <span id="auto-poll-state" class="rail-state">BẬT</span>
+                </label>
+              </div>
+              <button type="button" id="refresh-btn-desktop" class="rail-action fx">
+                <span class="refresh-glyph" aria-hidden="true">↻</span>
+                <span>Làm mới</span>
+                <kbd class="kbd">R</kbd>
+              </button>
+            </div>
 
-          <div id="codes-list" class="codes-list indexed"></div>
-
-          <div id="empty-state" class="panel-box empty-box hidden">
-            <p class="empty-title">Chưa có mã nào</p>
-            <p id="last-expired-note" class="meta-note hidden"></p>
-          </div>
+            <div class="rail-keys" aria-hidden="true">
+              <span><kbd class="kbd">R</kbd> làm mới</span>
+              <span><kbd class="kbd">C</kbd> sao chép</span>
+            </div>
+          </aside>
         </section>
       </main>
     </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <script src="/app.js?v=2" type="module"></script>
+    <script src="/app.js?v=3" type="module"></script>
   </body>
 </html>

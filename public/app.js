@@ -1,8 +1,10 @@
 import { initHoverFill } from './hover-fill.js';
+import { initDotGrid } from './dot-grid.js';
 
 const state = {
   config: null,
   authenticated: false,
+  autoPoll: true,
   items: [],
   lastExpiredAt: null,
   checkedAt: null,
@@ -16,6 +18,8 @@ const el = {
   siteTitle: document.getElementById('site-title'),
   statusBadge: document.getElementById('status-badge'),
   statusText: document.getElementById('status-text'),
+  cursorCoords: document.getElementById('cursor-coords'),
+  liveClock: document.getElementById('live-clock'),
   logoutBtn: document.getElementById('logout-btn'),
   demoBanner: document.getElementById('demo-banner'),
   loginView: document.getElementById('login-view'),
@@ -27,9 +31,14 @@ const el = {
   loginSubmit: document.getElementById('login-submit'),
   dashboardView: document.getElementById('dashboard-view'),
   lastChecked: document.getElementById('last-checked'),
-  autoPollToggle: document.getElementById('auto-poll-toggle'),
-  refreshBtn: document.getElementById('refresh-btn'),
-  refreshGlyph: document.getElementById('refresh-glyph'),
+  autoPollMobile: document.getElementById('auto-poll-mobile'),
+  autoPollDesktop: document.getElementById('auto-poll-desktop'),
+  autoPollState: document.getElementById('auto-poll-state'),
+  refreshBtns: [
+    document.getElementById('refresh-btn-mobile'),
+    document.getElementById('refresh-btn-desktop')
+  ].filter(Boolean),
+  refreshGlyphs: Array.from(document.querySelectorAll('.refresh-glyph')),
   errorBanner: document.getElementById('error-banner'),
   codesList: document.getElementById('codes-list'),
   emptyState: document.getElementById('empty-state'),
@@ -41,9 +50,7 @@ function updateStatusPill(hasError = false) {
   let cls = 'status-tag';
   let label = 'minh khang';
 
-  if (!state.authenticated && state.config?.pinRequired) {
-    label = 'minh khang';
-  } else if (hasError) {
+  if (hasError) {
     cls += ' status-tag--error';
     label = 'lỗi';
   } else if (state.config?.demoMode) {
@@ -66,9 +73,9 @@ function showToast(message) {
   }, 1600);
 }
 
-function formatClock(isoStr) {
-  if (!isoStr) return '--:--:--';
-  return new Date(isoStr).toLocaleTimeString('vi-VN', {
+function formatClock(dateLike) {
+  if (!dateLike) return '--:--:--';
+  return new Date(dateLike).toLocaleTimeString('vi-VN', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -118,13 +125,18 @@ function badgeMeta(type) {
   return { label: 'MÃ ĐĂNG NHẬP', cls: 'type-tag--signin' };
 }
 
+function getActiveItems() {
+  const now = Date.now();
+  return state.items.filter((item) => Date.parse(item.expiresAt) > now);
+}
+
 function renderCodes() {
   if (!state.authenticated) return;
 
   const now = Date.now();
-  const active = state.items.filter((item) => Date.parse(item.expiresAt) > now);
+  const active = getActiveItems();
 
-  if (state.checkedAt) {
+  if (state.checkedAt && el.lastChecked) {
     el.lastChecked.textContent = formatClock(state.checkedAt);
   }
 
@@ -257,7 +269,11 @@ function renderCodes() {
   });
 }
 
-function tickCountdowns() {
+function tick() {
+  if (el.liveClock) {
+    el.liveClock.textContent = formatClock(Date.now());
+  }
+
   if (!state.authenticated || state.items.length === 0) return;
 
   const now = Date.now();
@@ -304,8 +320,8 @@ async function fetchCodes(force = false) {
   if (!state.authenticated || state.isFetching) return;
 
   state.isFetching = true;
-  el.refreshBtn.disabled = true;
-  el.refreshGlyph.classList.add('spin');
+  el.refreshBtns.forEach((btn) => (btn.disabled = true));
+  el.refreshGlyphs.forEach((g) => g.classList.add('spin'));
 
   try {
     const res = await fetch(`/api/codes${force ? '?force=1' : ''}`, {
@@ -342,16 +358,24 @@ async function fetchCodes(force = false) {
     updateStatusPill(true);
   } finally {
     state.isFetching = false;
-    el.refreshBtn.disabled = false;
-    el.refreshGlyph.classList.remove('spin');
+    el.refreshBtns.forEach((btn) => (btn.disabled = false));
+    el.refreshGlyphs.forEach((g) => g.classList.remove('spin'));
   }
+}
+
+function setAutoPoll(enabled) {
+  state.autoPoll = Boolean(enabled);
+  if (el.autoPollMobile) el.autoPollMobile.checked = state.autoPoll;
+  if (el.autoPollDesktop) el.autoPollDesktop.checked = state.autoPoll;
+  if (el.autoPollState) el.autoPollState.textContent = state.autoPoll ? 'BẬT' : 'TẮT';
+  restartPolling();
 }
 
 function restartPolling() {
   clearInterval(state.pollTimer);
   state.pollTimer = null;
 
-  if (!state.authenticated || !el.autoPollToggle.checked) {
+  if (!state.authenticated || !state.autoPoll) {
     return;
   }
 
@@ -381,6 +405,15 @@ function showView() {
 
 async function init() {
   initHoverFill();
+  initDotGrid((x, y) => {
+    if (el.cursorCoords) {
+      el.cursorCoords.textContent = `X${String(x).padStart(4, '0')} Y${String(y).padStart(4, '0')}`;
+    }
+  });
+
+  if (el.liveClock) {
+    el.liveClock.textContent = formatClock(Date.now());
+  }
 
   el.togglePinBtn.addEventListener('click', () => {
     el.pinInput.type = el.pinInput.type === 'password' ? 'text' : 'password';
@@ -432,8 +465,35 @@ async function init() {
     showView();
   });
 
-  el.refreshBtn.addEventListener('click', () => fetchCodes(true));
-  el.autoPollToggle.addEventListener('change', restartPolling);
+  el.refreshBtns.forEach((btn) => btn.addEventListener('click', () => fetchCodes(true)));
+  if (el.autoPollMobile) {
+    el.autoPollMobile.addEventListener('change', (e) => setAutoPoll(e.target.checked));
+  }
+  if (el.autoPollDesktop) {
+    el.autoPollDesktop.addEventListener('change', (e) => setAutoPoll(e.target.checked));
+  }
+
+  // Desktop keyboard shortcuts: R = refresh, C = copy active code/link
+  document.addEventListener('keydown', (e) => {
+    if (!state.authenticated || e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    const key = e.key.toLowerCase();
+    if (key === 'r') {
+      e.preventDefault();
+      fetchCodes(true);
+    } else if (key === 'c') {
+      const first = getActiveItems()[0];
+      if (!first) return;
+      e.preventDefault();
+      if (first.code) {
+        copyText(first.code, `ĐÃ CHÉP ${first.code}`);
+      } else if (first.actionUrl) {
+        copyText(first.actionUrl, 'ĐÃ CHÉP LINK');
+      }
+    }
+  });
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && state.authenticated) {
@@ -462,7 +522,7 @@ async function init() {
     updateStatusPill(true);
   }
 
-  state.tickTimer = setInterval(tickCountdowns, 1000);
+  state.tickTimer = setInterval(tick, 1000);
 }
 
 init();

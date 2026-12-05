@@ -1,5 +1,9 @@
 /* =====================================================================
- * Minimal Dark Monochrome (tori Technical Minimalism, iPhone-first)
+ * Minimal Dark Monochrome (tori Technical Minimalism)
+ * Two distinct experiences:
+ *   - Mobile (<860px): thumb-first, compact iPhone stack, static dot-grid
+ *   - Desktop (>=860px): full-bleed interactive cursor dot-grid, zero middle
+ *     rail boxes, centered 2-column instrument stage + keyboard telemetry
  * ===================================================================== */
 
 @font-face {
@@ -33,15 +37,15 @@
 
 :root {
   color-scheme: dark;
-  --background: oklch(0.17 0 0);
+  --background: oklch(0.165 0 0);
   --foreground: oklch(0.92 0 0);
   --card: oklch(0.195 0 0);
   --primary: oklch(0.92 0 0);
-  --primary-foreground: oklch(0.17 0 0);
+  --primary-foreground: oklch(0.165 0 0);
   --secondary: oklch(0.24 0 0);
-  --muted-foreground: oklch(0.68 0 0);
-  --border: oklch(0.38 0 0);
-  --hairline: oklch(0.29 0 0);
+  --muted-foreground: oklch(0.66 0 0);
+  --border: oklch(0.36 0 0);
+  --hairline: oklch(0.27 0 0);
   --ring: oklch(0.92 0 0);
   --bg-dot: color-mix(in oklab, var(--foreground) 7%, transparent);
   --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
@@ -75,6 +79,20 @@ body {
   font-family: var(--font-ui);
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Hide static CSS dots when interactive desktop canvas takes over */
+html[data-dot-grid="active"] body {
+  background-image: none;
+}
+
+.dot-grid-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
 }
 
 @media (display-mode: standalone) {
@@ -120,8 +138,15 @@ h3 {
   color: var(--foreground);
 }
 
+/* ---- desktop corner marks (hidden on mobile) ---- */
+.corner-mark {
+  display: none;
+}
+
 /* ---- shell & topbar ---- */
 .shell {
+  position: relative;
+  z-index: 1;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -131,14 +156,13 @@ h3 {
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--background);
-  border-bottom: 1px solid var(--border);
+  background-color: color-mix(in oklab, var(--background) 86%, transparent);
+  border-bottom: 1px solid var(--hairline);
   padding-top: env(safe-area-inset-top, 0px);
 }
 
 .topbar-inner {
-  max-width: 680px;
-  margin: 0 auto;
+  width: 100%;
   height: 52px;
   display: flex;
   align-items: stretch;
@@ -159,8 +183,6 @@ h3 {
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 @keyframes blink {
@@ -183,11 +205,11 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border: 1px solid var(--hairline);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   color: var(--muted-foreground);
   white-space: nowrap;
 }
@@ -204,8 +226,17 @@ h3 {
 }
 
 .status-glyph {
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   line-height: 1;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: stretch;
+}
+
+.desktop-hud {
+  display: none;
 }
 
 .nav-cell {
@@ -216,8 +247,8 @@ h3 {
   min-width: 74px;
   padding: 0 16px;
   border: 0;
-  border-left: 1px solid var(--border);
-  background-color: var(--background);
+  border-left: 1px solid var(--hairline);
+  background-color: transparent;
   color: var(--foreground);
   font-family: var(--font-ui);
   font-size: 0.78rem;
@@ -225,42 +256,16 @@ h3 {
   letter-spacing: 0.05em;
 }
 
-/* ---- main frame ---- */
-.frame {
-  position: relative;
+/* ---- stage (mobile default: clean vertical stack, NO enclosing side rails!) ---- */
+.stage {
   flex: 1;
   width: 100%;
-  max-width: 680px;
   margin: 0 auto;
-  padding: 20px max(16px, env(safe-area-inset-left, 0px))
+  padding: 18px max(16px, env(safe-area-inset-left, 0px))
     calc(28px + env(safe-area-inset-bottom, 0px))
     max(16px, env(safe-area-inset-right, 0px));
-  background-color: color-mix(in oklab, var(--background) 84%, transparent);
   display: flex;
   flex-direction: column;
-}
-
-@media (min-width: 720px) {
-  .frame {
-    border-inline: 1px solid var(--border);
-    padding: 28px 28px 40px;
-  }
-  .frame::before,
-  .frame::after {
-    content: "+";
-    position: absolute;
-    font: 13px/1 var(--font-ui);
-    color: var(--muted-foreground);
-    pointer-events: none;
-  }
-  .frame::before {
-    top: 6px;
-    left: 6px;
-  }
-  .frame::after {
-    right: 6px;
-    bottom: 6px;
-  }
 }
 
 @keyframes rise-y {
@@ -270,23 +275,13 @@ h3 {
   }
 }
 
-.frame > * {
+.stage > * {
   animation: rise-y 140ms var(--ease-snap) backwards;
-}
-
-.section-block {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.login-section {
-  flex: 1;
-  justify-content: center;
 }
 
 .notice-strip {
   padding: 12px 14px;
+  margin-bottom: 14px;
   border: 1px solid var(--border);
   background-color: var(--card);
   font-size: 0.85rem;
@@ -296,17 +291,23 @@ h3 {
   border-style: dashed;
 }
 
-/* ---- panel & login ---- */
+/* ---- login ---- */
+.login-section {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .panel-box {
   background-color: var(--card);
   border: 1px solid var(--border);
-  padding: 22px 20px;
+  padding: 24px 20px;
 }
 
 .login-box {
   width: 100%;
-  max-width: 420px;
-  margin: 0 auto;
+  max-width: 400px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -338,7 +339,6 @@ h3 {
   background: transparent;
   color: var(--foreground);
   font-family: var(--font-ui);
-  /* >= 16px prevents iOS Safari auto-zoom on focus */
   font-size: 1.4rem;
   font-weight: 600;
   letter-spacing: 0.24em;
@@ -475,10 +475,27 @@ h3 {
   color: var(--foreground);
 }
 
-/* ---- control bar ---- */
+/* ---- dashboard mobile layout ---- */
+.dashboard-layout {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dashboard-primary {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.desktop-rail {
+  display: none;
+}
+
 .control-bar {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto;
   align-items: stretch;
   border: 1px solid var(--border);
   background-color: var(--card);
@@ -490,12 +507,13 @@ h3 {
   gap: 9px;
   min-height: 46px;
   padding: 0 14px;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   color: var(--foreground);
   user-select: none;
 }
 
-.toggle-cell input {
+.toggle-cell input,
+.rail-switch input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -506,21 +524,12 @@ h3 {
   height: 14px;
   border: 1px solid var(--border);
   flex-shrink: 0;
+  display: inline-block;
 }
 
-.toggle-cell input:checked + .toggle-box {
+input:checked + .toggle-box {
   background-color: var(--primary);
   border-color: var(--primary);
-}
-
-.time-stamp {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 12px;
-  border-left: 1px solid var(--hairline);
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted-foreground);
 }
 
 .control-bar .btn {
@@ -528,7 +537,7 @@ h3 {
   padding: 0 16px;
   border: 0;
   border-left: 1px solid var(--border);
-  font-size: 0.84rem;
+  font-size: 0.86rem;
 }
 
 .spin {
@@ -595,7 +604,7 @@ h3 {
   align-items: center;
   padding: 4px 10px;
   border: 1px solid var(--border);
-  font-size: 1.05rem;
+  font-size: 1.08rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -618,7 +627,6 @@ h3 {
   gap: 16px;
 }
 
-/* Giant 4-digit OTP box — hero focus */
 .otp-tile {
   width: 100%;
   padding: 28px 12px;
@@ -628,6 +636,17 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.otp-tile[data-fx-in]::before {
+  counter-reset: fxx var(--fx-ix, 0) fxy var(--fx-iy, 0);
+  content: "X" counter(fxx) " Y" counter(fxy);
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font: 10px/1.2 var(--font-ui);
+  opacity: 0.65;
+  pointer-events: none;
 }
 
 .otp-digits {
@@ -647,7 +666,7 @@ h3 {
 
 .link-label {
   margin: 0;
-  font-size: 1.12rem;
+  font-size: 1.15rem;
   font-weight: 600;
   line-height: 1.35;
 }
@@ -664,7 +683,6 @@ h3 {
   font-size: 0.96rem;
 }
 
-/* Segmented countdown meter */
 .meter-row {
   padding: 0 16px 16px;
 }
@@ -699,12 +717,25 @@ h3 {
 
 /* ---- empty state ---- */
 .empty-box {
-  padding: 36px 20px;
+  padding: 40px 20px;
   border-style: dashed;
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
+}
+
+@keyframes pulse-sq {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.2; }
+}
+
+.empty-pulse {
+  width: 8px;
+  height: 8px;
+  background-color: var(--foreground);
+  animation: pulse-sq 2s steps(2) infinite;
 }
 
 .empty-title {
@@ -754,25 +785,160 @@ h3 {
   animation: shake 220ms var(--ease-snap);
 }
 
-/* iPhone compact screens */
-@media (max-width: 440px) {
-  .time-stamp {
+/* =====================================================================
+ * DESKTOP EDITION (>= 860px)
+ * Open full-screen interactive dot-grid, centered 2-column instrument
+ * console, live header HUD, and keyboard-driven telemetry dock.
+ * ===================================================================== */
+@media (min-width: 860px) {
+  .corner-mark {
+    display: block;
+    position: fixed;
+    z-index: 2;
+    font: 13px/1 var(--font-ui);
+    color: var(--muted-foreground);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .corner-mark--tl { top: 62px; left: 14px; }
+  .corner-mark--tr { top: 62px; right: 14px; }
+  .corner-mark--bl { bottom: 14px; left: 14px; }
+  .corner-mark--br { bottom: 14px; right: 14px; }
+
+  .topbar-inner {
+    padding-inline: 24px;
+  }
+
+  .desktop-hud {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 14px;
+    border-left: 1px solid var(--hairline);
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.05em;
+    color: var(--muted-foreground);
+  }
+
+  .desktop-hud--clock {
+    color: var(--foreground);
+  }
+
+  .stage {
+    max-width: 960px;
+    padding: 40px 28px 64px;
+    justify-content: center;
+  }
+
+  .mobile-only-bar {
     display: none;
   }
-  .control-bar {
-    grid-template-columns: 1fr auto;
+
+  .dashboard-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 256px;
+    align-items: start;
+    gap: 24px;
   }
-  .card-top {
-    padding: 12px 14px;
+
+  .desktop-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: sticky;
+    top: 84px;
   }
-  .card-body {
-    padding: 16px 14px 14px;
+
+  .rail-card {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
   }
-  .meter-row {
-    padding: 0 14px 14px;
+
+  .rail-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 0.8rem;
   }
+
+  .rail-label {
+    color: var(--muted-foreground);
+  }
+
+  .rail-value {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .rail-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+  }
+
+  .rail-state {
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .rail-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 16px;
+    border: 0;
+    background-color: var(--card);
+    color: var(--foreground);
+    font-family: var(--font-ui);
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .rail-keys {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 4px;
+    font-size: 0.72rem;
+    color: var(--muted-foreground);
+  }
+
+  .kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border: 1px solid var(--border);
+    font-family: var(--font-ui);
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .otp-tile {
+    padding: 38px 20px;
+  }
+
+  .otp-digit {
+    font-size: clamp(4.2rem, 7vw, 5.8rem);
+  }
+
+  .empty-box {
+    padding: 64px 28px;
+  }
+
+  .empty-title {
+    font-size: 1.5rem;
+  }
+
   .countdown-tag {
-    font-size: 0.98rem;
+    font-size: 1.2rem;
   }
 }
 
