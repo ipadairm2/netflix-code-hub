@@ -175,8 +175,12 @@ function parseNetflixMessage_(input) {
     }
   }
 
-  // 2. Check for Temporary Access Code link (travel / extra device)
-  var tempAccessUrl = extractNetflixActionUrl_(htmlBody, plainBody, /https?:\/\/(?:www\.)?netflix\.com\/account\/travel\/verify\?[^\s"'<>]+/i);
+  // 2. Check for Temporary Access Code link (travel / extra device, supports /vn/ locale prefixes)
+  var tempAccessUrl = extractNetflixActionUrl_(
+    htmlBody,
+    plainBody,
+    /https?:\/\/(?:www\.)?netflix\.com(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/account\/travel\/verify\?[^\s"'<>]+/i
+  );
   if (tempAccessUrl) {
     return {
       id: input.id,
@@ -191,8 +195,12 @@ function parseNetflixMessage_(input) {
     };
   }
 
-  // 3. Check for Update Netflix Household link
-  var householdUrl = extractNetflixActionUrl_(htmlBody, plainBody, /https?:\/\/(?:www\.)?netflix\.com\/account\/update-primary-location\?[^\s"'<>]+/i);
+  // 3. Check for Update Netflix Household link (supports /vn/ locale prefixes)
+  var householdUrl = extractNetflixActionUrl_(
+    htmlBody,
+    plainBody,
+    /https?:\/\/(?:www\.)?netflix\.com(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/account\/(?:update|set)-primary-location\?[^\s"'<>]+/i
+  );
   if (householdUrl) {
     return {
       id: input.id,
@@ -209,13 +217,19 @@ function parseNetflixMessage_(input) {
 
   // 4. Fallback for other household/access nftoken verification links
   var isHouseholdOrAccess =
-    /hộ gia đình|household|truy cập tạm thời|temporary access/i.test(combinedLower);
+    /hộ gia đình|household|truy cập tạm thời|temporary access|xác nhận|confirm/i.test(combinedLower);
   if (isHouseholdOrAccess) {
-    var genericUrl = extractNetflixActionUrl_(htmlBody, plainBody, /https?:\/\/(?:www\.)?netflix\.com\/account\/[^\s"'<>]*nftoken=[^\s"'<>]+/i);
+    var genericUrl = extractNetflixActionUrl_(
+      htmlBody,
+      plainBody,
+      /https?:\/\/(?:www\.)?netflix\.com(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/account\/[^\s"'<>]*nftoken=[^\s"'<>]+/i
+    );
     if (genericUrl && !/\/(?:password|loginhelp|cancel|billing)/i.test(genericUrl)) {
       return {
         id: input.id,
-        type: /truy cập tạm thời|temporary access/i.test(combinedLower) ? 'temp_access' : 'household_update',
+        type: /truy cập tạm thời|temporary access|travel/i.test(combinedLower + ' ' + genericUrl)
+          ? 'temp_access'
+          : 'household_update',
         subject: subject,
         code: null,
         actionUrl: genericUrl,

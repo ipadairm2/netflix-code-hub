@@ -65,13 +65,13 @@ test('parses Temporary Access Code link and unescapes HTML entities', () => {
   assert.equal(result.language, 'vi');
 });
 
-test('parses Update Netflix Household link', () => {
+test('parses Update Netflix Household link (including /vn/ localized path)', () => {
   const result = parseNetflixMessage({
     id: 'msg-hh-1',
-    subject: 'Important: How to update your Netflix Household',
-    plainBody: 'Confirm your request to update your Netflix Household. This link expires in 15 minutes.',
+    subject: 'Quan trọng: Cách cập nhật Hộ gia đình Netflix của bạn',
+    plainBody: 'Xác nhận yêu cầu cập nhật Hộ gia đình Netflix. Liên kết sẽ hết hạn sau 15 phút.',
     htmlBody:
-      '<a href="https://www.netflix.com/account/update-primary-location?nftoken=hh999&amp;g=1">Yes, This Was Me</a>',
+      '<a href="https://www.netflix.com/vn/account/update-primary-location?nftoken=hh999&amp;g=1">Đúng, đây là tôi</a>',
     receivedAtMs: BASE_TIME
   });
 
@@ -79,9 +79,9 @@ test('parses Update Netflix Household link', () => {
   assert.equal(result.type, 'household_update');
   assert.equal(
     result.actionUrl,
-    'https://www.netflix.com/account/update-primary-location?nftoken=hh999&g=1'
+    'https://www.netflix.com/vn/account/update-primary-location?nftoken=hh999&g=1'
   );
-  assert.equal(result.language, 'en');
+  assert.equal(result.language, 'vi');
 });
 
 test('blocks password reset emails for safety (VI and EN)', () => {

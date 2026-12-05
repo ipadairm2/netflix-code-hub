@@ -130,7 +130,7 @@ export function parseNetflixMessage(input) {
   const tempAccessUrl = extractNetflixActionUrl(
     htmlBody,
     plainBody,
-    /https?:\/\/(?:www\.)?netflix\.com\/account\/travel\/verify\?[^\s"'<>]+/i
+    /https?:\/\/(?:www\.)?netflix\.com(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/account\/travel\/verify\?[^\s"'<>]+/i
   );
   if (tempAccessUrl) {
     return {
@@ -149,7 +149,7 @@ export function parseNetflixMessage(input) {
   const householdUrl = extractNetflixActionUrl(
     htmlBody,
     plainBody,
-    /https?:\/\/(?:www\.)?netflix\.com\/account\/update-primary-location\?[^\s"'<>]+/i
+    /https?:\/\/(?:www\.)?netflix\.com(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/account\/(?:update|set)-primary-location\?[^\s"'<>]+/i
   );
   if (householdUrl) {
     return {
@@ -166,18 +166,18 @@ export function parseNetflixMessage(input) {
   }
 
   const isHouseholdOrAccess =
-    /hộ gia đình|household|truy cập tạm thời|temporary access/i.test(combinedLower);
+    /hộ gia đình|household|truy cập tạm thời|temporary access|xác nhận|confirm/i.test(combinedLower);
 
   if (isHouseholdOrAccess) {
     const genericUrl = extractNetflixActionUrl(
       htmlBody,
       plainBody,
-      /https?:\/\/(?:www\.)?netflix\.com\/account\/[^\s"'<>]*nftoken=[^\s"'<>]+/i
+      /https?:\/\/(?:www\.)?netflix\.com(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/account\/[^\s"'<>]*nftoken=[^\s"'<>]+/i
     );
     if (genericUrl && !/\/(?:password|loginhelp|cancel|billing)/i.test(genericUrl)) {
       return {
         id: input.id,
-        type: /truy cập tạm thời|temporary access/i.test(combinedLower)
+        type: /truy cập tạm thời|temporary access|travel/i.test(`${combinedLower} ${genericUrl}`)
           ? 'temp_access'
           : 'household_update',
         subject,
